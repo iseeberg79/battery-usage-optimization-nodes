@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { planeIrradiance } = require("./lib/transposition");
 module.exports = function (RED) {
     function EvaluateSolarForecastOpenMeteoNode(config) {
         RED.nodes.createNode(this, config);
@@ -17,6 +18,8 @@ module.exports = function (RED) {
         node.kwp = config.kwp || 11;
         node.days = config.days || 3;
         node.model = config.model || "icon_seamless";
+        node.transposition = config.transposition || "openmeteo";
+        node.iam = config.iam === true;
 
         node.on("input", async function (msg) {
             const url = typeof msg.url !== "undefined" ? msg.url : node.url;
@@ -31,13 +34,25 @@ module.exports = function (RED) {
             const kwp = typeof msg.kwp !== "undefined" ? msg.kwp : node.kwp;
             const days = typeof msg.days !== "undefined" ? msg.days : node.days;
             const model = typeof msg.model !== "undefined" ? msg.model : node.model;
+            const transposition = typeof msg.transposition !== "undefined" ? msg.transposition : node.transposition;
+            const iamSetting = typeof msg.iam !== "undefined" ? msg.iam : node.iam;
+            const iam = iamSetting === true || iamSetting === "true";
+            const local = transposition === "haydavies";
 
             if (lat === "invalid" || lon === "invalid" || az === "invalid" || dec === "invalid") {
                 node.error("invalid configuration: lat/lon/az/dec", msg);
                 return;
             }
 
-            const fullUrl = `${url}?latitude=${lat}&longitude=${lon}&azimuth=${az}&tilt=${dec}&minutely_15=temperature_2m,global_tilted_irradiance&forecast_days=${days}&timezone=GMT&timeformat=unixtime&models=${model}`;
+            if (transposition !== "openmeteo" && transposition !== "haydavies") {
+                node.error("invalid configuration: transposition must be openmeteo or haydavies", msg);
+                return;
+            }
+
+            const variables = local
+                ? "temperature_2m,shortwave_radiation,direct_normal_irradiance,diffuse_radiation"
+                : "temperature_2m,global_tilted_irradiance";
+            const fullUrl = `${url}?latitude=${lat}&longitude=${lon}&azimuth=${az}&tilt=${dec}&minutely_15=${variables}&forecast_days=${days}&timezone=GMT&timeformat=unixtime&models=${model}`;
 
             try {
                 const response = await axios.get(fullUrl);
@@ -62,13 +77,30 @@ module.exports = function (RED) {
             function transformData(payload, { alphatemp, rossmodel, efficiency, kwp, ac }) {
                 const limit = (min, x, max) => (x < min ? min : x > max ? max : x);
 
-                if (!payload.minutely_15.time || !payload.minutely_15.global_tilted_irradiance) {
+                const m = payload.minutely_15;
+                if (!m.time || (local ? !m.shortwave_radiation || !m.direct_normal_irradiance || !m.diffuse_radiation : !m.global_tilted_irradiance)) {
                     node.error("invalid API response data", msg);
                     return [];
                 }
 
-                const transformedData = payload.minutely_15.time.map((time, index) => {
-                    const globalTiltedIrradiance = payload.minutely_15.global_tilted_irradiance[index];
+                // radiation values are means of the preceding 15 minutes, the sun is taken at the middle
+                const irradiance = (time, index) =>
+                    local
+                        ? planeIrradiance({
+                              unix: time - 450,
+                              lat: Number(lat),
+                              lon: Number(lon),
+                              tilt: Number(dec),
+                              az: Number(az),
+                              ghi: m.shortwave_radiation[index] || 0,
+                              dni: m.direct_normal_irradiance[index] || 0,
+                              dhi: m.diffuse_radiation[index] || 0,
+                              iam,
+                          })
+                        : m.global_tilted_irradiance[index];
+
+                const transformedData = m.time.map((time, index) => {
+                    const globalTiltedIrradiance = irradiance(time, index);
                     const temperature = payload.minutely_15.temperature_2m ? payload.minutely_15.temperature_2m[index] : 25; // Beispielwert für Temperatur
                     const period_end = new Date(time * 1000);
 
@@ -84,7 +116,7 @@ module.exports = function (RED) {
                                     (globalTiltedIrradiance / 1000) *
                                     (1 +
                                         alphatemp *
-                                            ((temperature + (payload.minutely_15.temperature_2m[index - 1] || temperature)) / 2 + (globalTiltedIrradiance / 800.0) * rossmodel - 25.0)) *
+                                            ((temperature + (payload.minutely_15.temperature_2m[index - 1] || temperature)) / 2 + globalTiltedIrradiance * rossmodel - 25.0)) *
                                     (efficiency / 100),
                                 ac,
                             ),

@@ -16,6 +16,8 @@
             kwp: { value: 11 },
             days: { value: 3},
             model: { value: "icon_seamless" },
+            transposition: { value: "openmeteo" },
+            iam: { value: false },
         },
         inputs: 1,
         outputs: 1,
@@ -79,6 +81,17 @@
         <label for="node-input-model"><i class="fa fa-cloud"></i> Model</label>
         <input type="text" id="node-input-model" placeholder="icon_seamless">
     </div>
+    <div class="form-row">
+        <label for="node-input-transposition"><i class="fa fa-sun-o"></i> Transposition</label>
+        <select id="node-input-transposition">
+            <option value="openmeteo">Open-Meteo (isotrop)</option>
+            <option value="haydavies">Hay-Davies</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-iam"><i class="fa fa-adjust"></i> IAM</label>
+        <input type="checkbox" id="node-input-iam" style="width: auto;">
+    </div>
 </script>
 
 <script type="text/x-red" data-help-name="@iseeberg79/EvaluateSolarForecastOpenMeteo">
@@ -99,6 +112,8 @@
              <li><b>kwp</b> - Leistung [kWp]</li>
              <li><b>days</b> - Tage der Vorhersage</li>
              <li><b>model</b> - Open-Meteo Wettermodell (Default <code>icon_seamless</code>: ICON-D2 kurzfristig, nahtlos verlängert; alternativ z.B. <code>best_match</code>, <code>icon_d2</code>). ICON-D2 allein deckt nur ~2 Tage ab.</li>
+             <li><b>transposition</b> - Umrechnung auf die Modulebene: <code>openmeteo</code> (Default) nutzt die geneigte Einstrahlung von Open-Meteo, die mit dem isotropen Himmelsmodell gerechnet ist. <code>haydavies</code> rechnet aus Global-, Direkt- und Diffusstrahlung mit dem Hay-Davies-Modell, das das Licht um die Sonne berücksichtigt. Hilft vor allem bei Ost- und Westdächern an klaren Tagen.</li>
+             <li><b>iam</b> - nur mit <code>haydavies</code>: berücksichtigt die Reflexion am Modulglas bei flachem Lichteinfall (Fresnel, wie <code>pvlib.iam.physical</code>), Diffuslicht pauschal mit 0,95.</li>
          </ul>
      </ul>
      <p><b>Outputs:</b></p>
