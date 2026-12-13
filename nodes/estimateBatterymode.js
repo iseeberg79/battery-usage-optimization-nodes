@@ -852,15 +852,16 @@ module.exports = function (RED) {
                 const totalCostNotOptimized = calculateEnergyCosts2(comparedUsage, batteryCapacity, batteryBuffer, feedin, factor, startBatteryPower, debug);
 
                 // intern wird "hold" gerechnet, ausgegeben wird der evcc-Name seit evcc-io/evcc#36103
-                const evccMode = (entry) => (entry.mode === "hold" ? { ...entry, mode: "holddischarge" } : entry);
+                const evccMode = (entry) => (entry?.mode === "hold" ? { ...entry, mode: "holddischarge" } : entry);
+                msg.payload.energyNeeded = msg.payload.energyNeeded.map(evccMode);
                 msg.payload.batteryModes = batteryModes.map(evccMode);
                 msg.payload.unoptimized = comparedUsage.map(evccMode);
                 msg.payload.stats = {
                     totalCosts: totalCost,
                     totalCostOptimized: totalCostOptimized,
                     totalCostNotOptimized: totalCostNotOptimized,
-                    minimumEntry: minimumPriceEntry,
-                    maximumEntry: maximumPriceEntry,
+                    minimumEntry: evccMode(minimumPriceEntry),
+                    maximumEntry: evccMode(maximumPriceEntry),
                     diff: diff,
                     avg: avg,
                     chargeHours: hours,

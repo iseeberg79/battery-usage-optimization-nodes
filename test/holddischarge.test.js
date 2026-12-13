@@ -31,7 +31,10 @@ describe("holddischarge (evcc-io/evcc#36103)", () => {
     test("ControlBattery treats evcc hold and holddischarge as the same mode", () => {
         const node = controlBattery();
         node.input({ optimize: true, batterymode: "holddischarge", evccBatteryMode: "hold", price: 0.3 });
-        expect(node.send.mock.calls[0][0][3].changed).toBe(false);
+        const outputs = node.send.mock.calls[0][0];
+        expect(outputs[1].payload).toBe("holddischarge");
+        expect(outputs[3].targetMode).toBe("holddischarge");
+        expect(outputs[3].changed).toBe(false);
     });
 
     test("EvoptBatteryMode outputs holddischarge when the battery is idle", async () => {
