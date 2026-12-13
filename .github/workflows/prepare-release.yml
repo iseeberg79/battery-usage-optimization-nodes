@@ -13,6 +13,7 @@ on:
           - major
 
 permissions:
+  actions: write # dispatch publish.yml
   contents: write
   pull-requests: write
 
