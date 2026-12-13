@@ -32,7 +32,7 @@
  *
  * @output {Object} msg.payload.batteryModes - Array mit geplanten Batteriemodi für 24h
  * @output {string} msg.payload.batteryModes[].start - ISO 8601 Zeitstempel
- * @output {string} msg.payload.batteryModes[].mode - Batteriemodus: "charge", "normal", "hold"
+ * @output {string} msg.payload.batteryModes[].mode - Batteriemodus: "charge", "normal", "holddischarge"
  * @output {number} msg.payload.batteryModes[].soc - Erwarteter SoC in %
  * @output {number} msg.payload.batteryModes[].cost - Erwartete Kosten in €
  * @output {Object} msg.payload.stats - Statistiken
@@ -851,14 +851,17 @@ module.exports = function (RED) {
                 startBatteryPower = startPower; // ensure correct starting value
                 const totalCostNotOptimized = calculateEnergyCosts2(comparedUsage, batteryCapacity, batteryBuffer, feedin, factor, startBatteryPower, debug);
 
-                msg.payload.batteryModes = batteryModes;
-                msg.payload.unoptimized = comparedUsage;
+                // intern wird "hold" gerechnet, ausgegeben wird der evcc-Name seit evcc-io/evcc#36103
+                const evccMode = (entry) => (entry?.mode === "hold" ? { ...entry, mode: "holddischarge" } : entry);
+                msg.payload.energyNeeded = msg.payload.energyNeeded.map(evccMode);
+                msg.payload.batteryModes = batteryModes.map(evccMode);
+                msg.payload.unoptimized = comparedUsage.map(evccMode);
                 msg.payload.stats = {
                     totalCosts: totalCost,
                     totalCostOptimized: totalCostOptimized,
                     totalCostNotOptimized: totalCostNotOptimized,
-                    minimumEntry: minimumPriceEntry,
-                    maximumEntry: maximumPriceEntry,
+                    minimumEntry: evccMode(minimumPriceEntry),
+                    maximumEntry: evccMode(maximumPriceEntry),
                     diff: diff,
                     avg: avg,
                     chargeHours: hours,

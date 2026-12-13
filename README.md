@@ -5,7 +5,7 @@
 # Optimizing home battery storage usage with Node-RED, evcc and a dynamic electricity tariff
 
 > [!WARNING]
-> **Upcoming breaking change in 0.3.0:** evcc renames the battery mode `hold` to `holddischarge` as of version 0.320.0 ([evcc-io/evcc#36103](https://github.com/evcc-io/evcc/pull/36103)). Since 0.2.3 the nodes already accept both names. Once evcc 0.320.0 is released, version 0.3.0 will **output** `holddischarge` instead of `hold` (DetermineBatteryMode, EstimateBatterymode, EvoptBatteryMode, ControlBattery). `hold` will still be accepted as input. Flows that check the output of these nodes for `"hold"` should check for both values (`"hold"` or `"holddischarge"`).
+> **Breaking change in 0.3.1:** evcc renamed the battery mode `hold` to `holddischarge` in version 0.320.0 ([evcc-io/evcc#36103](https://github.com/evcc-io/evcc/pull/36103)). As of 0.3.1 the nodes **output** `holddischarge` instead of `hold` (DetermineBatteryMode, EstimateBatterymode, EvoptBatteryMode, ControlBattery). `hold` is still accepted as input, and BatteryModeControl still falls back to `hold` for evcc versions before 0.320.0. Flows that check the output of these nodes for `"hold"` need to check for `"holddischarge"` (or both values).
 
 ## How it works
 
