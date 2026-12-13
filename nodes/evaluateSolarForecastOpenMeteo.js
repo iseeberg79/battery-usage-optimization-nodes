@@ -35,11 +35,17 @@ module.exports = function (RED) {
             const days = typeof msg.days !== "undefined" ? msg.days : node.days;
             const model = typeof msg.model !== "undefined" ? msg.model : node.model;
             const transposition = typeof msg.transposition !== "undefined" ? msg.transposition : node.transposition;
-            const iam = typeof msg.iam !== "undefined" ? msg.iam : node.iam;
+            const iamSetting = typeof msg.iam !== "undefined" ? msg.iam : node.iam;
+            const iam = iamSetting === true || iamSetting === "true";
             const local = transposition === "haydavies";
 
             if (lat === "invalid" || lon === "invalid" || az === "invalid" || dec === "invalid") {
                 node.error("invalid configuration: lat/lon/az/dec", msg);
+                return;
+            }
+
+            if (transposition !== "openmeteo" && transposition !== "haydavies") {
+                node.error("invalid configuration: transposition must be openmeteo or haydavies", msg);
                 return;
             }
 
