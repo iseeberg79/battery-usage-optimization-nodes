@@ -110,7 +110,7 @@ module.exports = function (RED) {
                                     (globalTiltedIrradiance / 1000) *
                                     (1 +
                                         alphatemp *
-                                            ((temperature + (payload.minutely_15.temperature_2m[index - 1] || temperature)) / 2 + (globalTiltedIrradiance / 800.0) * rossmodel - 25.0)) *
+                                            ((temperature + (payload.minutely_15.temperature_2m[index - 1] || temperature)) / 2 + globalTiltedIrradiance * rossmodel - 25.0)) *
                                     (efficiency / 100),
                                 ac,
                             ),
